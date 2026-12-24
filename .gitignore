@@ -1,0 +1,15 @@
+# Xcode / macOS
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# 构建产物
+Payload/
+*.ipa
+*.dSYM.zip
+
+# 系统
+.DS_Store

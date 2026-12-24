@@ -1,0 +1,54 @@
+name: Build unsigned IPA
+
+# 触发方式：仓库页面 Actions → Build unsigned IPA → Run workflow
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GaussCapture.xcodeproj \
+            -scheme GaussCapture \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/GaussCapture.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "未找到构建产物：$APP_PATH"
+            find build/Build/Products -maxdepth 3 -name "*.app" || true
+            exit 1
+          fi
+          rm -rf Payload GaussCapture.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry GaussCapture.ipa Payload
+          ls -lh GaussCapture.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GaussCapture-unsigned-ipa
+          path: GaussCapture.ipa
+          if-no-files-found: error
+          retention-days: 30
